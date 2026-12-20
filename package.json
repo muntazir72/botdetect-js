@@ -1,0 +1,47 @@
+{
+  "name": "botdetect-js",
+  "version": "2.0.0",
+  "description": "Zero-dependency JavaScript bot, headless browser, CDP leak, and stealth automation detection engine with weighted risk scoring and behavioral entropy analysis.",
+  "main": "dist/botdetect.js",
+  "module": "dist/botdetect.esm.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/botdetect.esm.js",
+      "require": "./dist/botdetect.js"
+    },
+    "./server": "./server/verify.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "verify:demo": "node server/verify.mjs --self-test",
+    "build": "node scripts/build.mjs"
+  },
+  "keywords": [
+    "bot-detection",
+    "anti-bot",
+    "playwright",
+    "puppeteer",
+    "selenium",
+    "cdp",
+    "headless-chrome",
+    "browser-security",
+    "cybersecurity",
+    "behavioral-biometrics",
+    "stealth-detection",
+    "proof-of-work"
+  ],
+  "files": [
+    "dist/",
+    "server/",
+    "src/",
+    "demo/",
+    "README.md",
+    "LICENSE"
+  ],
+  "author": "Originally by Adam Dobos; v2.0 modernized architecture & detections",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

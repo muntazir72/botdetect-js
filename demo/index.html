@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>botdetect-js v2.0 — Live Browser & Bot Scanner</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #172033;
+      --border: #243247;
+      --text: #e5ecf6;
+      --muted: #93a4bc;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #f43f5e;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #16243d 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    .brand h1 span { color: var(--accent); font-weight: 600; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); background: #1e2b42; }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: var(--accent);
+      color: #06131f;
+      border-color: var(--accent);
+    }
+    button.primary:hover { background: #67d0ff; }
+    .hero {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .score-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .ring {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: conic-gradient(var(--ok) 0deg, #1f2b3d 0deg);
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .ring::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border-radius: 50%;
+      background: var(--panel);
+    }
+    .ring > * { position: relative; z-index: 1; }
+    .score-num { font-size: 2.6rem; font-weight: 800; line-height: 1; }
+    .score-sub { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .badge.human { background: rgba(16, 185, 129, 0.16); color: var(--ok); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge.suspicious { background: rgba(245, 158, 11, 0.16); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge.bot { background: rgba(244, 63, 94, 0.16); color: var(--bad); border: 1px solid rgba(244, 63, 94, 0.35); }
+    .meta-row {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 18px;
+    }
+    @media (max-width: 520px) { .cat-grid { grid-template-columns: 1fr; } }
+    .cat-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      margin-bottom: 5px;
+    }
+    .bar {
+      height: 8px;
+      background: #1d293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+    .behav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat .k { font-size: 0.75rem; color: var(--muted); }
+    .stat .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .signals-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .signals-table th, .signals-table td {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .signals-table th {
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .pill.pass { background: rgba(16, 185, 129, 0.14); color: var(--ok); }
+    .pill.flag { background: rgba(244, 63, 94, 0.16); color: var(--bad); }
+    .evidence { color: var(--warn); font-size: 0.78rem; margin-top: 3px; }
+    .pow-box {
+      margin-top: 16px;
+      background: #0a101b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-size: 0.78rem;
+      color: #a7f3d0;
+    }
+    .hidden { display: none; }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>botdetect-js <span>v2.0</span></h1>
+        <p>Zero-dependency browser automation, CDP leak, stealth override & behavioral entropy scanner.</p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="btnScan">Re-run Scan</button>
+        <button id="btnPow">Generate SHA-256 PoW</button>
+        <button id="btnExport">Copy JSON Report</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="card score-card">
+        <div class="ring" id="scoreRing">
+          <div class="score-num" id="scoreVal">--</div>
+          <div class="score-sub">Risk Score</div>
+        </div>
+        <span class="badge human" id="verdictBadge">Scanning...</span>
+        <div class="meta-row" id="scanMeta">Confidence: -- · Time: --</div>
+      </div>
+
+      <div class="card">
+        <h2>Category Risk Breakdown</h2>
+        <div class="cat-grid" id="catGrid"></div>
+        <div class="behav-grid" id="behavGrid"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <h2 style="margin:0;">Signal Matrix (<span id="sigCount">0</span> checks)</h2>
+        <div class="filters">
+          <button data-filter="all">All</button>
+          <button data-filter="flagged">Flagged Only</button>
+          <button data-filter="clean">Passed Only</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="signals-table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Signal</th>
+              <th>Category</th>
+              <th>Weight</th>
+              <th>Description & Evidence</th>
+            </tr>
+          </thead>
+          <tbody id="sigBody"></tbody>
+        </table>
+      </div>
+      <div class="pow-box mono hidden" id="powBox"></div>
+    </section>
+  </div>
+
+  <script src="../dist/botdetect.js"></script>
+  <script>
+    let lastReport = null;
+    let activeFilter = 'all';
+
+    BotDetect.collector.enableTraps();
+
+    function verdictColor(v) {
+      if (v === 'bot') return '#f43f5e';
+      if (v === 'suspicious') return '#f59e0b';
+      return '#10b981';
+    }
+
+    function renderSignals(signals) {
+      const body = document.getElementById('sigBody');
+      const filtered = signals.filter((s) => {
+        if (activeFilter === 'flagged') return s.detected;
+        if (activeFilter === 'clean') return !s.detected;
+        return true;
+      });
+      document.getElementById('sigCount').textContent = signals.length;
+
+      if (filtered.length === 0) {
+        body.innerHTML = '<tr><td colspan="5" style="color:#93a4bc;text-align:center;padding:20px;">No signals match this filter.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = filtered
+        .sort((a, b) => (b.detected - a.detected) || (b.weight - a.weight))
+        .map((s) => `
+          <tr>
+            <td><span class="pill ${s.detected ? 'flag' : 'pass'}">${s.detected ? 'FLAGGED' : 'PASS'}</span></td>
+            <td class="mono">${s.id}</td>
+            <td style="text-transform:capitalize;color:#93a4bc;">${s.category}</td>
+            <td class="mono">${s.detected ? '+' : ''}${s.weight}</td>
+            <td>
+              <div>${s.description}</div>
+              ${s.evidence ? `<div class="evidence">${s.evidence}</div>` : ''}
+            </td>
+          </tr>
+        `).join('');
+    }
+
+    function renderReport(report) {
+      lastReport = report;
+      const color = verdictColor(report.verdict);
+      const deg = Math.round((report.score / 100) * 360);
+      document.getElementById('scoreRing').style.background =
+        `conic-gradient(${color} ${deg}deg, #1f2b3d ${deg}deg)`;
+      document.getElementById('scoreVal').textContent = report.score;
+
+      const badge = document.getElementById('verdictBadge');
+      badge.className = `badge ${report.verdict}`;
+      badge.textContent = report.verdict;
+
+      document.getElementById('scanMeta').textContent =
+        `Confidence: ${report.confidence} · ${report.triggeredSignals.length} flagged · ${report.durationMs} ms`;
+
+      const catGrid = document.getElementById('catGrid');
+      catGrid.innerHTML = Object.entries(report.categoryScores)
+        .map(([k, v]) => {
+          const pct = Math.min(100, Math.round((v / 60) * 100));
+          return `
+            <div class="cat-item">
+              <label><span style="text-transform:capitalize;">${k}</span><span class="mono">${v}</span></label>
+              <div class="bar"><span style="width:${pct}%;background:${v > 0 ? '#f59e0b' : '#38bdf8'};"></span></div>
+            </div>
+          `;
+        }).join('');
+
+      const b = report.behavior || {};
+      document.getElementById('behavGrid').innerHTML = `
+        <div class="stat"><div class="k">Human Score</div><div class="v">${b.humanScore ?? 100}/100</div></div>
+        <div class="stat"><div class="k">Pointer Moves</div><div class="v">${b.pointerMoves ?? 0}</div></div>
+        <div class="stat"><div class="k">Clicks / Scrolls</div><div class="v">${b.clicks ?? 0} / ${b.scrollEvents ?? 0}</div></div>
+        <div class="stat"><div class="k">Linearity Ratio</div><div class="v">${b.straightLineRatio ?? 0}</div></div>
+      `;
+
+      renderSignals(report.allSignals);
+    }
+
+    async function runScan() {
+      const report = await BotDetect.analyze();
+      renderReport(report);
+    }
+
+    document.getElementById('btnScan').addEventListener('click', runScan);
+
+    document.getElementById('btnPow').addEventListener('click', async () => {
+      if (!lastReport) await runScan();
+      const challenge = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      const box = document.getElementById('powBox');
+      box.classList.remove('hidden');
+      box.textContent = 'Computing SHA-256 Proof-of-Work...';
+      try {
+        const proof = await BotDetect.generateProofOfWork(challenge, lastReport.verdict, lastReport.score, 2);
+        box.textContent = 'SHA-256 Proof-of-Work Token (verify with server/verify.mjs):\n' + JSON.stringify(proof, null, 2);
+      } catch (err) {
+        box.textContent = 'PoW Error: ' + err.message;
+      }
+    });
+
+    document.getElementById('btnExport').addEventListener('click', async () => {
+      if (!lastReport) return;
+      const text = JSON.stringify(lastReport, null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        const btn = document.getElementById('btnExport');
+        btn.textContent = 'Copied!';
+        setTimeout(() => (btn.textContent = 'Copy JSON Report'), 1500);
+      } catch (_) {
+        const box = document.getElementById('powBox');
+        box.classList.remove('hidden');
+        box.textContent = text;
+      }
+    });
+
+    document.querySelectorAll('[data-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        if (lastReport) renderSignals(lastReport.allSignals);
+      });
+    });
+
+    runScan();
+  </script>
+</body>
+</html>
